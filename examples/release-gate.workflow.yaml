@@ -1,0 +1,40 @@
+# A person names the version, a second decision releases it. No agent and no command is involved,
+# so this workflow runs with the plugin's default settings.
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Workflow
+metadata:
+  name: release-gate
+spec:
+  version: 0.1.0
+  description: Ask for the version to release and wait for an approval.
+  owner:
+    team: platform-team
+  classification: internal
+  inputs:
+    - name: component
+      type: string
+      required: true
+      pattern: "^[a-z][a-z0-9-]{0,62}$"
+  agents: []
+  workflow:
+    - id: ask-version
+      type: input
+      input:
+        message: "Which version of ${{ inputs.component }} should be released?"
+        answerSchema:
+          type: object
+          properties:
+            version:
+              type: string
+              maxLength: 32
+          required: [version]
+        answerers:
+          - role: release-manager
+    - id: approve-release
+      type: approval
+      dependsOn:
+        - ask-version
+      approval:
+        approvers:
+          - role: release-manager
+        message: "Release ${{ inputs.component }} as answered in ${{ steps.ask-version.outputs.answer }}?"

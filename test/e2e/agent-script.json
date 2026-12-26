@@ -1,0 +1,6 @@
+[
+  {"match": "did not match their schema", "writes": [{"verdict": {"approve": true, "findings": ["README lacks a usage section"]}}], "sleep": 1},
+  {"match": "step \"implement\"", "writes": [{"summary": "Added a greeting to README.md."}], "sleep": 2},
+  {"match": "step \"review\"", "writes": [{"verdict": {"approve": "yes"}}], "sleep": 2},
+  {"match": "step \"silent\"", "writes": [{}], "sleep": 1}
+]

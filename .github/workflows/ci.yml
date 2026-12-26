@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # The Orca release whose plugin CLI checks this plugin. The digest is the one GitHub lists for
+  # the release asset orca-linux.AppImage.
+  ORCA_VERSION: 1.4.323
+  ORCA_APPIMAGE_SHA256: 2ad03fb0137920cd1c182d7a37035809e7b8b12c13ff42b5d672f2f39d3f9563
+
+jobs:
+  engine:
+    name: Engine tests and bundle
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: The committed dist/worker.mjs is what the sources build
+        run: npm run check:bundle
+      - name: Engine tests (fake host, real sh)
+        run: npm test
+
+  orca:
+    name: Orca plugin checks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Cache the Orca AppImage
+        id: orca-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/orca/orca-linux.AppImage
+          key: orca-appimage-${{ env.ORCA_APPIMAGE_SHA256 }}
+      - name: Download Orca
+        if: steps.orca-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/orca
+          curl -fsSL --retry 3 -o ~/orca/orca-linux.AppImage \
+            "https://github.com/stablyai/orca/releases/download/v${ORCA_VERSION}/orca-linux.AppImage"
+      - name: Verify and extract Orca
+        run: |
+          cd ~/orca
+          echo "${ORCA_APPIMAGE_SHA256}  orca-linux.AppImage" | sha256sum -c -
+          chmod +x orca-linux.AppImage
+          ./orca-linux.AppImage --appimage-extract > /dev/null
+          echo "$HOME/orca/squashfs-root/resources/bin" >> "$GITHUB_PATH"
+      - name: Orca's typings
+        run: orca-ide plugin types .
+      - run: npm run typecheck
+      - name: Manifest
+        run: orca-ide plugin validate .
+      - name: Worker and panel tests (Orca's mock host, the committed bundle)
+        run: orca-ide plugin test .
+      - name: Panel render check
+        run: orca-ide plugin check .

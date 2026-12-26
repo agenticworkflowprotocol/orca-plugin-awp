@@ -1,0 +1,44 @@
+# Two command steps: the first counts, the second gets the count as an environment variable.
+#
+#   count (command)  ->  report (command)
+#
+# Command steps are refused until "Run command steps in the workspace" is switched on in the
+# plugin's settings: AWP requires an isolated environment for them and the plugin has none.
+apiVersion: awp.agenticworkflowprotocol.org/v1
+kind: Workflow
+metadata:
+  name: count-todos
+spec:
+  version: 0.1.0
+  description: Count the TODO markers in the workspace and write a one-line report.
+  owner:
+    team: platform-team
+  classification: internal
+  inputs:
+    - name: marker
+      type: string
+      default: TODO
+      pattern: "^[A-Z]{2,16}$"
+  agents: []
+  workflow:
+    - id: count
+      type: command
+      command: grep -rIl --exclude-dir=.git --exclude-dir=.awp -- "$MARKER" . | wc -l | tr -d ' ' > "$AWP_OUTPUTS/files"
+      env:
+        MARKER: "${{ inputs.marker }}"
+      outputs:
+        - name: files
+          description: Number of files that contain the marker.
+          schema:
+            type: integer
+            minimum: 0
+    - id: report
+      type: command
+      dependsOn:
+        - count
+      command: printf '%s files contain %s\n' "$FILES" "$MARKER" > "$AWP_OUTPUTS/line"
+      env:
+        FILES: "${{ steps.count.outputs.files }}"
+        MARKER: "${{ inputs.marker }}"
+      outputs:
+        - name: line

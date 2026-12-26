@@ -1,0 +1,82 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/orca-plugin.schema.json",
+  "manifestVersion": 2,
+  "id": "awp",
+  "name": "AWP Workflows",
+  "version": "0.1.0",
+  "description": "Validates Agentic Workflow Protocol (AWP) v1 workflow files in a workspace and runs a stated subset of them: agent steps in Orca terminals, command steps, approvals and questions, one step at a time, with a journal on disk.",
+  "author": {
+    "name": "Agentic Workflow Protocol",
+    "url": "https://agenticworkflowprotocol.org"
+  },
+  "repository": "https://github.com/agenticworkflowprotocol/orca-plugin-awp",
+  "homepage": "https://agenticworkflowprotocol.org",
+  "license": "Apache-2.0",
+  "engines": {
+    "orca": ">=1.4.323"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "dist/worker.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "workflows",
+        "title": "AWP Workflows",
+        "icon": "layers",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "commands": [
+      {
+        "id": "awp.validate",
+        "title": "AWP: Validate workflows in this workspace",
+        "when": "workspace"
+      },
+      {
+        "id": "awp.status",
+        "title": "AWP: Show workflow runs of this workspace",
+        "when": "workspace"
+      }
+    ],
+    "events": [
+      {
+        "on": "agent.status.changed"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "awp-status",
+        "text": "AWP",
+        "icon": "layers",
+        "tooltip": "AWP workflow runs",
+        "command": "awp.status"
+      }
+    ],
+    "settings": [
+      {
+        "key": "defaultAgent",
+        "title": "Agent for agent steps",
+        "description": "The agent CLI that runs an AWP agent step, unless the manifest names one with the extension field x-orca-agent. An agent id of Orca, such as claude or codex.",
+        "type": "string",
+        "default": "claude"
+      },
+      {
+        "key": "commandSteps",
+        "title": "Run command steps in the workspace",
+        "description": "AWP requires an isolated environment for command steps; this plugin has none. When on, a command step runs with sh in a terminal of the workspace, as you, without a sandbox. When off, manifests with command steps are refused.",
+        "type": "boolean",
+        "default": false
+      }
+    ]
+  },
+  "capabilities": [
+    { "kind": "workspace:read" },
+    { "kind": "agent:read" },
+    { "kind": "agent:launch" },
+    { "kind": "terminal:send" },
+    { "kind": "notifications:show" },
+    { "kind": "settings:own" }
+  ]
+}
