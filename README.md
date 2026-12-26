@@ -208,6 +208,8 @@ By hand, once, in a real Orca 1.4.323 desktop app on Linux x64 with a separate p
   workspace; the release gate with wrong and right answers and a double decision; command steps in
   Orca terminals with typed outputs; cancel of a running command; a terminal closed by hand; a
   worker restart during a run; reject at an approval; resume.
+- `orca plugin install agenticworkflowprotocol/orca-plugin-awp` from the default branch, approval
+  with the printed fingerprint, then a run started and declined in the panel of the installed copy.
 - Agent steps with a **stand-in for the `claude` CLI** that makes no model call but uses Orca's
   real launch, prompt paste, status hooks and follow-up text, including one `onInvalid: retry`.
 
@@ -219,8 +221,8 @@ Not tested:
 - The two palette commands and the notifications in the real window (they are covered only with the
   mock host).
 - Orca versions other than 1.4.323, which is why the manifest asks for at least that version.
-- Installing from the GitHub repository with `orca plugin install`; the test loaded the folder with
-  `orca plugin dev load`.
+- Installing a tagged version or from Orca's plugin list. The install from this repository's
+  default branch was tried (see above).
 
 ## Develop
 
